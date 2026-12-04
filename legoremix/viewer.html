@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #1d2433; --muted: #667085; --line: #e4e7ec;
+    --accent: #d7262b; --accent-soft: #fdecec; --ok: #12805c; --warn: #b54708;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: inherit; }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 20px 32px 18px; }
+  .top { display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .idea { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .prompt { font-size: 26px; font-weight: 650; letter-spacing: -0.01em; margin: 2px 0 0; }
+  .understood { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .sources { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row-end { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .src { display: flex; gap: 12px; align-items: center; background: var(--bg); border-radius: 10px; padding: 8px 14px 8px 8px; }
+  .src img { width: 64px; height: 48px; object-fit: contain; background: #fff; border-radius: 6px; }
+  .src b { display: block; font-size: 14px; }
+  .src span { color: var(--muted); font-size: 13px; }
+  main { padding: 22px 32px 48px; max-width: 1500px; margin: 0 auto; }
+  .studio { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+  .viewer { background: var(--card); border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+  .stage { position: relative; height: 620px; }
+  .stage canvas { width: 100%; height: 100%; display: block; }
+  .hint { position: absolute; right: 12px; bottom: 10px; font-size: 12px; color: var(--muted); background: rgba(255,255,255,.8); padding: 2px 8px; border-radius: 6px; }
+  .views { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; }
+  .steps { display: flex; gap: 10px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); background: #fafbfc; }
+  .steps input[type=range] { flex: 1; accent-color: var(--accent); }
+  .steps .lbl { min-width: 110px; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); }
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .card h2 { margin: 0 0 4px; font-size: 22px; }
+  .card p { margin: 6px 0 0; color: var(--muted); }
+  .big { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+  .big b { font-size: 40px; letter-spacing: -0.02em; line-height: 1; }
+  .big span { color: var(--muted); }
+  .meter { height: 10px; background: #eef0f3; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+  .meter i { display: block; height: 100%; background: var(--accent); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { font-size: 12px; background: var(--bg); padding: 2px 10px; border-radius: 99px; color: var(--muted); }
+  .chip b { color: var(--ink); }
+  .notes { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+  .notes li + li { margin-top: 4px; }
+  .notes li.warn { color: var(--warn); }
+  .btn { font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 14px; cursor: pointer; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: #c5cad3; }
+  .btn.small { padding: 3px 10px; font-size: 12px; background: rgba(255,255,255,.9); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { filter: brightness(1.05); }
+  code { background: #eef0f3; padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+  h3 { font-size: 18px; margin: 30px 0 4px; }
+  h3 + p.sub { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px 20px; }
+  .part { display: flex; gap: 10px; align-items: center; font-size: 12px; line-height: 1.3; }
+  .part .pic { width: 46px; height: 46px; flex: none; border-radius: 6px; background: #f2f4f7; display: grid; place-items: center; overflow: hidden; }
+  .part .pic img { max-width: 100%; max-height: 100%; }
+  .part .q { font-weight: 700; font-size: 14px; }
+  .part .n { color: var(--muted); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(0,0,0,.2); vertical-align: -1px; margin-right: 4px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+  @media (max-width: 1000px) { .studio { grid-template-columns: 1fr; } .stage { height: 440px; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <div class="idea">Your idea</div>
+      <div class="prompt" id="prompt"></div>
+      <div class="understood" id="understood"></div>
+    </div>
+    <div class="row-end">
+      <div class="sources" id="sources"></div>
+      <a class="btn" id="again" href="/" hidden>New idea</a>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="studio">
+    <div class="viewer">
+      <div class="stage"><canvas id="view"></canvas>
+        <div class="views">
+          <button class="btn small" data-v="hero">3/4</button><button class="btn small" data-v="front">Front</button>
+          <button class="btn small" data-v="side">Side</button><button class="btn small" data-v="back">Back</button>
+          <button class="btn small" data-v="top">Top</button>
+        </div>
+        <div class="hint">drag to rotate · scroll to zoom · right-drag to pan</div></div>
+      <div class="steps">
+        <button class="btn" id="prev" title="Previous step">◀</button>
+        <button class="btn" id="play" title="Play build">▶ Build</button>
+        <button class="btn" id="next" title="Next step">▶</button>
+        <input type="range" id="slider" min="1" max="1" value="1">
+        <span class="lbl" id="steplbl"></span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h2 id="title"></h2>
+        <p id="blurb"></p>
+        <ul class="notes" id="notes"></ul>
+      </div>
+      <div class="card">
+        <div class="idea">Pieces used</div>
+        <div class="big"><b id="count"></b><span id="of"></span></div>
+        <div class="meter"><i id="meter"></i></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <a class="btn primary" id="dl" download style="justify-content:center">⬇ Download LDraw file</a>
+      <p style="margin:0;color:var(--muted);font-size:13px">Opens in LDraw tools such as Studio (BrickLink), LeoCAD or LDView, with step-by-step building.</p>
+    </div>
+  </div>
+
+  <h3>Parts list</h3>
+  <p class="sub" id="usedsub"></p>
+  <div class="parts" id="used"></div>
+
+  <h3>Left over</h3>
+  <p class="sub" id="leftsub"></p>
+  <details id="leftbox"><summary>Show the pieces this build doesn't use</summary><div class="parts" id="left"></div></details>
+</main>
+
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col = id => D.colors[id] || { name: 'Color ' + id, rgb: '888888', trans: false };
+
+// ---------- text
+$('prompt').textContent = `“${D.prompt}”`;
+$('understood').textContent = `Built as: ${D.understood}`;
+if (location.protocol.startsWith('http') && location.pathname.startsWith('/out/')) $('again').hidden = false;
+$('sources').innerHTML = D.sources.map(s => `
+  <div class="src">${s.img_url ? `<img src="${esc(s.img_url)}" alt="">` : ''}
+    <div><b>${esc(s.name)}</b><span>${esc(s.set_num)}${s.year ? ' · ' + s.year : ''}${s.theme ? ' · ' + esc(s.theme) : ''}</span></div></div>`).join('');
+$('title').textContent = D.title;
+$('blurb').textContent = D.blurb;
+$('notes').innerHTML = [
+  ...(D.unsupported || []).map(u => `<li class="warn">Working ${esc(u)} aren't something this builder can make yet, so they're left out.</li>`),
+  ...(D.notes || []).map(n => `<li>${esc(n)}</li>`),
+].join('');
+const pct = Math.round(100 * D.count / D.total);
+$('count').textContent = D.count.toLocaleString();
+$('of').textContent = `of ${D.total.toLocaleString()} (${pct}%)`;
+$('meter').style.width = pct + '%';
+$('chips').innerHTML = [
+  [D.used.length, 'different parts'], [D.special, 'special pieces'], [D.steps, 'build steps'],
+  [Math.round(D.fill * 100) + '%', 'solid'], [Math.round(D.coherence * 100) + '%', 'on-color outside'],
+].map(([a, b]) => `<span class="chip"><b>${a}</b> ${b}</span>`).join('');
+$('dl').href = D.ldr;
+function partList(rows) {
+  return rows.map(p => {
+    const c = col(p.color);
+    return `<div class="part"><div class="pic">${p.img ? `<img src="${esc(p.img)}" loading="lazy" alt="">`
+      : `<span class="sw" style="width:28px;height:28px;background:#${c.rgb}"></span>`}</div>
+      <div><span class="q">${p.qty}×</span> <span>${esc(p.name)}</span><br>
+      <span class="n"><span class="sw" style="background:#${c.rgb}"></span>${esc(c.name)} · ${esc(p.part)}</span></div></div>`;
+  }).join('');
+}
+$('used').innerHTML = partList(D.used);
+$('usedsub').textContent = `${D.count} pieces in ${D.used.length} part/color combinations, all from the set.`;
+const nleft = D.left.reduce((n, p) => n + p.qty, 0);
+$('leftsub').textContent = nleft ? `${nleft} pieces stay in the box: mostly minifigure accessories, Technic connectors and parts whose shape or color didn't fit.` : 'Nothing: every piece is used.';
+$('left').innerHTML = partList(D.left);
+if (!nleft) $('leftbox').style.display = 'none';
+
+// ---------- three.js
+// Parts are drawn from their real LDraw geometry (LDU: 1 stud = 20, 1 plate = 8, +Y down).
+// The model root turns LDraw into scene units: 1 stud = 1 unit, Y up.
+const HILITE = new THREE.LineBasicMaterial({ color: 0xff6a00 });
+const matCache = new Map(), edgeMatCache = new Map(), partCache = new Map();
+
+function b64(s, Kind) {
+  const bin = atob(s), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Kind(u8.buffer);
+}
+
+function partGeom(i) {
+  if (partCache.has(i)) return partCache.get(i);
+  const m = D.meshes[i];
+  let out;
+  if (!m || m.box) {
+    const [x0, y0, z0, x1, y1, z1] = (m && Array.isArray(m.box)) ? m.box : [-10, 0, -10, 10, 8, 10];
+    const g = new THREE.BoxGeometry(x1 - x0 - 0.8, y1 - y0 - 0.8, z1 - z0 - 0.8);
+    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    out = { geom: g, edges: new THREE.EdgesGeometry(g), codes: [16] };
+  } else {
+    const q = b64(m.p, Int16Array), pos = new Float32Array(q.length);
+    for (let k = 0; k < q.length; k++) pos[k] = q[k] / 4;
+    const attr = new THREE.BufferAttribute(pos, 3);
+    const IK = m.w === 4 ? Uint32Array : Uint16Array;
+    const codes = Object.keys(m.t).map(Number).sort((a, b) => (a === 16 ? -1 : b === 16 ? 1 : a - b));
+    const lists = codes.map(c => b64(m.t[c], IK));
+    const all = new IK(lists.reduce((n, l) => n + l.length, 0));
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', attr);
+    let off = 0;
+    lists.forEach((l, gi) => { all.set(l, off); geom.addGroup(off, l.length, gi); off += l.length; });
+    geom.setIndex(new THREE.BufferAttribute(all, 1));
+    geom.computeBoundingBox(); geom.computeBoundingSphere();
+    const edges = new THREE.BufferGeometry();
+    edges.setAttribute('position', attr);
+    edges.setIndex(new THREE.BufferAttribute(b64(m.e, IK), 1));
+    out = { geom, edges, codes };
+  }
+  partCache.set(i, out);
+  return out;
+}
+
+function material(id) {
+  if (!matCache.has(id)) {
+    const c = col(id), shiny = /pearl|metallic|chrome|silver|gold/i.test(c.name || '');
+    matCache.set(id, new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#' + c.rgb), roughness: shiny ? 0.32 : 0.42, metalness: shiny ? 0.3 : 0,
+      flatShading: true, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+      transparent: !!c.trans, opacity: c.trans ? 0.6 : 1 }));
+  }
+  return matCache.get(id);
+}
+function edgeMaterial(id) {
+  if (!edgeMatCache.has(id)) {
+    const c = new THREE.Color('#' + col(id).rgb);
+    const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    edgeMatCache.set(id, new THREE.LineBasicMaterial(lum < 0.08
+      ? { color: 0x6b7280, transparent: true, opacity: 0.55 }
+      : { color: 0x000000, transparent: true, opacity: 0.25 }));
+  }
+  return edgeMatCache.get(id);
+}
+
+function buildModel() {
+  const group = new THREE.Group(), root = new THREE.Group(), items = [];
+  root.rotation.z = Math.PI; root.scale.setScalar(1 / 20);   // LDraw -> scene
+  group.add(root);
+  for (const [pi, color, step, x, y, z, a, b, c, d, e, f, g, h, k] of D.pieces) {
+    const pg = partGeom(pi);
+    const mats = pg.codes.map(code => material(code === 16 ? color : code));
+    const mesh = new THREE.Mesh(pg.geom, mats.length === 1 ? mats[0] : mats);
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.set(a, b, c, x, d, e, f, y, g, h, k, z, 0, 0, 0, 1);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    const line = new THREE.LineSegments(pg.edges, edgeMaterial(color));
+    line.matrixAutoUpdate = false;
+    mesh.add(line);
+    root.add(mesh);
+    items.push({ mesh, line, step, color });
+  }
+  group.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(group);
+  const ctr = box.getCenter(new THREE.Vector3());
+  group.position.set(-ctr.x, -box.min.y, -ctr.z);
+  return { group, items, size: box.getSize(new THREE.Vector3()) };
+}
+
+function addLights(scene, renderer) {
+  // a soft studio environment, so glossy plastic and metallic gold pick up reflections
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xaab4c3, 0.9));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005;
+  scene.add(sun); scene.add(sun.target);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  scene.add(ground);
+  return sun;
+}
+
+const VIEWS = {   // camera direction (models face -z, toward the viewer)
+  hero: [-0.62, 0.55, -0.95], front: [0, 0.25, -1], side: [-1, 0.18, 0], back: [0.45, 0.4, 1], top: [-0.05, 1, -0.35],
+};
+function frame(camera, controls, sun, size, view = 'hero') {
+  const r = Math.max(size.x, size.y, size.z, 4);
+  // far enough that the model's bounding sphere fits the narrower of the two view angles
+  const sphere = 0.5 * Math.hypot(size.x, size.y, size.z);
+  const vfov = THREE.MathUtils.degToRad(camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+  const dist = sphere / Math.sin(Math.min(vfov, hfov) / 2) * 0.92;
+  const v = new THREE.Vector3(...VIEWS[view]).normalize().multiplyScalar(dist);
+  camera.position.set(v.x, size.y * 0.5 + v.y, v.z);
+  const target = new THREE.Vector3(0, size.y * 0.5, 0);
+  if (controls) { controls.target.copy(target); controls.update(); } else camera.lookAt(target);
+  sun.position.set(-r * 1.3, r * 2.2 + 10, -r * 0.7);
+  const sc = sun.shadow.camera;
+  sc.left = -r * 1.3; sc.right = r * 1.3; sc.top = r * 1.3; sc.bottom = -r * 1.3; sc.near = 0.5; sc.far = r * 8 + 40;
+  sc.updateProjectionMatrix();
+}
+
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf7f8fa);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 3000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+const sun = addLights(scene, renderer);
+function resize() {
+  const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas.parentElement);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+const model = buildModel();
+scene.add(model.group);
+resize();
+frame(camera, controls, sun, model.size);
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => frame(camera, controls, sun, model.size, b.dataset.v));
+window.setView = v => frame(camera, controls, sun, model.size, v);
+
+let step = D.steps, playing = null;
+function setStep(k) {
+  step = k;
+  for (const it of model.items) {
+    it.mesh.visible = it.step < k;
+    it.line.material = (it.step === k - 1 && k < D.steps) ? HILITE : edgeMaterial(it.color);
+  }
+  $('slider').value = k;
+  $('steplbl').textContent = k >= D.steps ? `All ${D.steps} steps` : `Step ${k} / ${D.steps}`;
+}
+function stopPlay() { if (playing) { clearInterval(playing); playing = null; $('play').textContent = '▶ Build'; } }
+$('slider').max = D.steps;
+setStep(D.steps);
+$('slider').addEventListener('input', e => { stopPlay(); setStep(+e.target.value); });
+$('prev').onclick = () => { stopPlay(); setStep(Math.max(1, step - 1)); };
+$('next').onclick = () => { stopPlay(); setStep(Math.min(D.steps, step + 1)); };
+$('play').onclick = () => {
+  if (playing) return stopPlay();
+  if (step >= D.steps) setStep(1);
+  $('play').textContent = '❚❚ Pause';
+  playing = setInterval(() => { if (step >= D.steps) stopPlay(); else setStep(step + 1); },
+                        Math.max(120, Math.min(600, 9000 / D.steps)));
+};
+</script>
+</body>
+</html>

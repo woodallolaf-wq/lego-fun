@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>legoremix: build something new from a set</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #1d2433; --muted: #667085; --line: #e4e7ec;
+    --accent: #d7262b; --accent-soft: #fdecec; --ok: #12805c; --warn: #b54708;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 22px 32px 20px; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+  header p { margin: 2px 0 0; color: var(--muted); }
+  main { max-width: 980px; margin: 0 auto; padding: 26px 32px 60px; display: flex; flex-direction: column; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+  .card h2 { margin: 0 0 2px; font-size: 18px; display: flex; gap: 10px; align-items: center; }
+  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 14px; }
+  .sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  input[type=text] { font: inherit; width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: #fff; }
+  input[type=text]:focus { border-color: #98a2b3; box-shadow: 0 0 0 3px #eef0f3; }
+  #idea { font-size: 18px; padding: 13px 16px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .search { position: relative; flex: 1; min-width: 260px; }
+  .results { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(16,24,40,.12); max-height: 360px; overflow: auto; display: none; }
+  .results.open { display: block; }
+  .res { display: flex; gap: 12px; align-items: center; padding: 8px 12px; cursor: pointer; }
+  .res:hover, .res.active { background: var(--bg); }
+  .res img, .res .noimg { width: 56px; height: 42px; object-fit: contain; flex: none; background: #fff; border-radius: 6px; }
+  .res b { display: block; font-size: 14px; }
+  .res span { color: var(--muted); font-size: 13px; }
+  .or { color: var(--muted); font-size: 14px; }
+  .btn { font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 16px; cursor: pointer; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: #c5cad3; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-size: 17px; padding: 13px 26px; font-weight: 600; }
+  .btn.primary:disabled { opacity: .55; cursor: default; }
+  .picked { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .pick { display: flex; gap: 10px; align-items: center; background: var(--bg); border-radius: 10px; padding: 6px 8px 6px 6px; }
+  .pick img { width: 64px; height: 48px; object-fit: contain; background: #fff; border-radius: 6px; }
+  .pick b { display: block; font-size: 14px; }
+  .pick span { color: var(--muted); font-size: 13px; }
+  .pick button { border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 6px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { font: inherit; font-size: 13px; border: 1px solid var(--line); background: #fff; padding: 4px 12px; border-radius: 99px; color: var(--ink); cursor: pointer; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .kinds { margin-top: 14px; color: var(--muted); font-size: 13px; }
+  .go { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .status { color: var(--muted); font-size: 14px; }
+  .status.err { color: var(--accent); white-space: pre-wrap; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #d0d5dd; border-top-color: var(--accent); border-radius: 99px; animation: s .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  pre.log { background: #0f1729; color: #d0d5dd; border-radius: 10px; padding: 12px 14px; font-size: 12px; overflow: auto; max-height: 220px; margin: 12px 0 0; display: none; }
+  .recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .recent a { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); }
+  .recent a:hover { border-color: #c5cad3; background: #fafbfc; }
+  .recent span { display: block; color: var(--muted); font-size: 12px; }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Build something new from a LEGO set</h1>
+  <p>Pick a set, say what you want, and get a 3D model with step-by-step building, made only from that set's pieces.</p>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="num">1</span> Your pieces</h2>
+    <p class="sub">Search for a set by name or number. Add several to combine them, or upload your own parts list.</p>
+    <div class="row">
+      <div class="search">
+        <input type="text" id="q" placeholder="e.g. 31387 or pirate ship" autocomplete="off">
+        <div class="results" id="results"></div>
+      </div>
+      <span class="or">or</span>
+      <label class="btn" for="csv">Upload parts list (.csv)</label>
+      <input type="file" id="csv" accept=".csv,text/csv">
+    </div>
+    <div class="picked" id="picked"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Your idea</h2>
+    <p class="sub">Describe the one thing to build. Name colors, a size or things to add or leave off. Say if something has to work, like "wheels that turn"; otherwise nothing has to move.</p>
+    <input type="text" id="idea" placeholder="a cool sports car" autocomplete="off">
+    <div class="chips" id="examples"></div>
+    <div class="kinds" id="kinds"></div>
+  </section>
+
+  <section class="card">
+    <div class="go">
+      <button class="btn primary" id="build">Build it</button>
+      <span class="status" id="status"></span>
+    </div>
+    <pre class="log" id="log"></pre>
+  </section>
+
+  <section class="card" id="recentCard" hidden>
+    <h2>Built before</h2>
+    <p class="sub">Open a model you made earlier.</p>
+    <div class="recent" id="recent"></div>
+  </section>
+</main>
+<script>
+const IDEAS = /*__IDEAS__*/;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const picked = [];          // [{set_num, name, year, num_parts, img_url}]
+let upload = null;          // {name, text, lines}
+
+// ---- ideas
+$('examples').innerHTML = IDEAS.flatMap(k => k.examples).map(e => `<button class="chip">${esc(e)}</button>`).join('');
+$('examples').onclick = e => { if (e.target.matches('.chip')) { $('idea').value = e.target.textContent; $('idea').focus(); } };
+$('kinds').textContent = 'It can build: ' + IDEAS.map(k => k.title.toLowerCase()).join(', ') + '.';
+
+// ---- set search
+let timer = null, active = -1, rows = [];
+$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 180); });
+$('q').addEventListener('keydown', e => {
+  const box = $('results');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    active = Math.max(0, Math.min(rows.length - 1, active + (e.key === 'ArrowDown' ? 1 : -1)));
+    [...box.children].forEach((c, i) => c.classList.toggle('active', i === active));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (rows[active]) add(rows[active]);
+    else if (rows.length === 1) add(rows[0]);
+    else if (/^\d{3,7}(-\d+)?$/.test($('q').value.trim())) add({set_num: $('q').value.trim(), name: 'Set ' + $('q').value.trim()});
+  } else if (e.key === 'Escape') box.classList.remove('open');
+});
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('results').classList.remove('open'); });
+async function search() {
+  const q = $('q').value.trim();
+  if (q.length < 2) { $('results').classList.remove('open'); return; }
+  const r = await fetch('/api/sets?q=' + encodeURIComponent(q)).then(r => r.json()).catch(() => []);
+  if (r.error) { showError(r.error); return; }
+  rows = r; active = -1;
+  $('results').innerHTML = rows.length ? rows.map((s, i) => `<div class="res" data-i="${i}">
+      ${s.img_url ? `<img src="${esc(s.img_url)}" alt="" loading="lazy">` : '<div class="noimg"></div>'}
+      <div><b>${esc(s.name)}</b><span>${esc(s.set_num)} · ${esc(s.year)} · ${esc(s.num_parts)} pieces${s.theme ? ' · ' + esc(s.theme) : ''}</span></div></div>`).join('')
+    : '<div class="res"><span>No sets found.</span></div>';
+  $('results').classList.add('open');
+}
+$('results').onclick = e => { const el = e.target.closest('.res[data-i]'); if (el) add(rows[+el.dataset.i]); };
+function add(s) {
+  if (!picked.some(p => p.set_num === s.set_num)) picked.push(s);
+  $('q').value = ''; $('results').classList.remove('open'); rows = [];
+  draw();
+}
+function draw() {
+  const cards = picked.map((s, i) => `<div class="pick">${s.img_url ? `<img src="${esc(s.img_url)}" alt="">` : ''}
+      <div><b>${esc(s.name)}</b><span>${esc(s.set_num)}${s.num_parts ? ' · ' + esc(s.num_parts) + ' pieces' : ''}</span></div>
+      <button title="Remove" data-i="${i}">×</button></div>`);
+  if (upload) cards.push(`<div class="pick"><div><b>${esc(upload.name)}</b><span>your parts list · ${upload.lines} lines</span></div>
+      <button title="Remove" data-up="1">×</button></div>`);
+  $('picked').innerHTML = cards.join('');
+}
+$('picked').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.up) { upload = null; $('csv').value = ''; } else picked.splice(+b.dataset.i, 1);
+  draw();
+};
+$('csv').onchange = async () => {
+  const f = $('csv').files[0]; if (!f) return;
+  const text = await f.text();
+  upload = {name: f.name, text, lines: Math.max(0, text.trim().split(/\r?\n/).length - 1)};
+  draw();
+};
+
+// ---- build
+$('idea').addEventListener('keydown', e => { if (e.key === 'Enter') build(); });
+$('build').onclick = build;
+function showError(msg) { $('status').className = 'status err'; $('status').textContent = msg; }
+async function build() {
+  const idea = $('idea').value.trim() || $('idea').placeholder;
+  if (!picked.length && !upload) { showError('Pick a set first, or upload a parts list.'); $('q').focus(); return; }
+  $('build').disabled = true; $('log').style.display = 'none';
+  const t0 = Date.now();
+  $('status').className = 'status';
+  const tick = setInterval(() => { $('status').innerHTML = `<span class="spin"></span>Building “${esc(idea)}”… ${Math.round((Date.now() - t0) / 1000)}s`; }, 250);
+  try {
+    const r = await fetch('/api/build', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({idea, sets: picked.map(s => s.set_num).join(' '), csv: upload?.text, csv_name: upload?.name})});
+    const res = await r.json();
+    clearInterval(tick);
+    if (res.log?.length) { $('log').textContent = res.log.join('\n'); $('log').style.display = 'block'; }
+    if (!r.ok || res.error) { showError(res.error || 'The build failed.'); return; }
+    $('status').textContent = `Built a ${res.title.toLowerCase()} from ${res.count} pieces. Opening it…`;
+    location.href = res.url;
+  } catch (err) {
+    clearInterval(tick); showError('Could not reach the app: ' + err);
+  } finally { $('build').disabled = false; }
+}
+
+// ---- earlier builds
+fetch('/api/recent').then(r => r.json()).then(list => {
+  if (!list.length) return;
+  $('recent').innerHTML = list.map(b => `<a href="${esc(b.url)}">${esc(b.title)}<span>${esc(b.when)}</span></a>`).join('');
+  $('recentCard').hidden = false;
+}).catch(() => {});
+</script>
+</body>
+</html>

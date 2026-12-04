@@ -1,0 +1,9 @@
+# downloaded catalog and LDraw part shapes (fetched again by `python remix.py setup` and on first build)
+data/
+# built models
+out/
+# Python
+__pycache__/
+*.pyc
+# local settings and secrets
+.env
